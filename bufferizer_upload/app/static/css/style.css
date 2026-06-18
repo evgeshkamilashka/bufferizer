@@ -1,0 +1,41 @@
+body { 
+    font-family: Arial, sans-serif; 
+    max-width: 400px; 
+    margin: 100px auto; 
+    padding: 20px; 
+}
+
+.login-container {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.login-logo {
+    display: block;
+    margin: 0 auto 20px auto;
+    height: 20px;
+    width: auto;
+    object-fit: contain;
+}
+
+input { 
+    width: 100%; 
+    padding: 10px; 
+    margin: 10px 0; 
+    box-sizing: border-box; 
+}
+
+button { 
+    width: 100%; 
+    padding: 10px; 
+    background: #FF6B00; 
+    color: white; 
+    border: none; 
+    cursor: pointer; 
+}
+
+button:hover {
+    background: #FF8533;
+}

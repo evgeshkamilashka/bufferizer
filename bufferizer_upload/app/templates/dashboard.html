@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель задач - Буферизатор</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            padding: 20px; 
+            background: #f5f5f5;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .logo {
+            height: 40px;
+            width: auto;
+            object-fit: contain;
+        }
+        .header h2 { 
+            color: #333;
+            font-size: 20px;
+        }
+        .user-info { 
+            color: #666; 
+            font-size: 14px;
+        }
+        .btn-logout {
+            background: #dc3545;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .btn-logout:hover { 
+            background: #c82333; 
+        }
+        
+        .create-form {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .create-form h3 {
+            margin-bottom: 15px;
+            color: #FF6B00;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+        .form-group input, 
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .form-group input:focus, 
+        .form-group select:focus {
+            outline: none;
+            border-color: #FF6B00;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .btn-submit {
+            background: linear-gradient(135deg, #FF6B00 0%, #FF8533 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(255, 107, 0, 0.4);
+        }
+        .photo-preview {
+            margin-top: 10px;
+            max-width: 300px;
+        }
+        .photo-preview img {
+            max-width: 100%;
+            border-radius: 4px;
+            border: 2px solid #ddd;
+        }
+        
+        .tasks-list {
+            display: grid;
+            gap: 15px;
+        }
+        .task { 
+            background: white;
+            padding: 15px; 
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            border-left: 5px solid #ddd;
+        }
+        .task.status-pending { border-left-color: #FFA500; }
+        .task.status-assigned { border-left-color: #4169E1; }
+        .task.status-done { border-left-color: #28a745; }
+        
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        .task-order {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+        }
+        .task-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-pending { background: #FFF3CD; color: #856404; }
+        .status-assigned { background: #CCE5FF; color: #004085; }
+        .status-done { background: #D4EDDA; color: #155724; }
+        
+        .task-body {
+            color: #666;
+            line-height: 1.6;
+        }
+        .task-body p {
+            margin-bottom: 5px;
+        }
+        .task-photo {
+            margin-top: 10px;
+        }
+        .task-photo img {
+            max-width: 200px;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 2px solid #ddd;
+        }
+        .task-photo img:hover {
+            border-color: #FF6B00;
+        }
+        .task-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn-action {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .btn-assign {
+            background: #4169E1;
+            color: white;
+        }
+        .btn-complete {
+            background: #28a745;
+            color: white;
+        }
+        .btn-edit {
+            background: #FFC107;
+            color: #333;
+        }
+        .btn-edit:hover {
+            background: #FFB300;
+        }
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-delete:hover {
+            background: #c82333;
+        }
+        .no-tasks {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+            background: white;
+            border-radius: 8px;
+        }
+        
+        .pallet-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .pallet-single {
+            background: #E3F2FD;
+            color: #1565C0;
+        }
+        .pallet-double {
+            background: #F3E5F5;
+            color: #7B1FA2;
+        }
+        
+        .admin-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: none;
+        }
+        .admin-panel h3 {
+            color: #FF6B00;
+            margin-bottom: 15px;
+        }
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+        .text-muted {
+            color: #999;
+            font-size: 12px;
+        }
+        
+        /* Модальное окно */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .modal-header h3 {
+            color: #333;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        .modal-close:hover {
+            color: #333;
+        }
+        
+        @media (max-width: 600px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            .header {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .task-actions {
+                flex-direction: column;
+            }
+            .btn-action {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <img src="{{ url_for('static', filename='logo.png') }}" alt="Лемана ПРО" class="logo">
+            <h2>📋 Список задач</h2>
+        </div>
+        <div class="header-right">
+            <span class="user-info" id="userInfo"></span>
+            <button class="btn-logout" onclick="logout()">Выйти</button>
+        </div>
+    </div>
+    
+    <!-- Панель администратора -->
+    <div class="admin-panel" id="adminPanel">
+        <h3>👑 Панель администратора</h3>
+        
+        <div class="form-group">
+            <label>Создать нового пользователя</label>
+            <form id="createUserForm">
+                <div class="form-row">
+                    <input type="text" name="username" placeholder="Логин" required>
+                    <input type="password" name="password" placeholder="Пароль" required>
+                </div>
+                <div class="form-row" style="margin-top: 10px;">
+                    <input type="text" name="full_name" placeholder="ФИО" required>
+                    <select name="role" required>
+                        <option value="outsource">Аутсорс</option>
+                        <option value="staff">Штатный</option>
+                        <option value="admin">Админ</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-submit" style="margin-top: 10px;">Создать пользователя</button>
+            </form>
+        </div>
+        
+        <div id="usersList" style="margin-top: 20px;"></div>
+    </div>
+    
+    <!-- Форма создания задачи (видна только аутсорсу) -->
+    <div class="create-form" id="createForm">
+        <h3>➕ Создать новую задачу</h3>
+        <form id="createTaskForm" enctype="multipart/form-data">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Номер заказа *</label>
+                    <input type="text" name="order_number" required placeholder="ORD-001">
+                </div>
+                <div class="form-group">
+                    <label>Тип заказа *</label>
+                    <select name="order_type" required>
+                        <option value="delivery">Доставка</option>
+                        <option value="pickup">Самовывоз</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Ряд (1-82) *</label>
+                    <input type="number" name="alley" min="1" max="82" required placeholder="15">
+                </div>
+                <div class="form-group">
+                    <label>Отдел (1-15) *</label>
+                    <input type="number" name="department" min="1" max="15" required placeholder="5">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Тип паллеты *</label>
+                <select name="pallet_type" required>
+                    <option value="single">Одинарная (1200×800)</option>
+                    <option value="double_large">Крупногабаритная (двойная)</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Фотография паллеты *</label>
+                <input type="file" name="photo" accept="image/*" required onchange="previewPhoto(this)">
+                <div class="photo-preview" id="photoPreview"></div>
+            </div>
+            
+            <button type="submit" class="btn-submit">Создать задачу</button>
+        </form>
+    </div>
+    
+    <!-- Список задач -->
+    <div id="tasks" class="tasks-list"></div>
+    
+    <!-- Модальное окно редактирования задачи -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✏️ Редактирование задачи</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <form id="editTaskForm" enctype="multipart/form-data">
+                <input type="hidden" id="editTaskId">
+                
+                <div class="form-group">
+                    <label>Номер заказа *</label>
+                    <input type="text" id="editOrderNumber" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Тип заказа *</label>
+                    <select id="editOrderType" required>
+                        <option value="delivery">Доставка</option>
+                        <option value="pickup">Самовывоз</option>
+                    </select>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Ряд (1-82) *</label>
+                        <input type="number" id="editAlley" min="1" max="82" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Отдел (1-15) *</label>
+                        <input type="number" id="editDepartment" min="1" max="15" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Тип паллеты *</label>
+                    <select id="editPalletType" required>
+                        <option value="single">Одинарная (1200×800)</option>
+                        <option value="double_large">Крупногабаритная (двойная)</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Статус *</label>
+                    <select id="editStatus" required>
+                        <option value="pending">Ожидает</option>
+                        <option value="assigned">В работе</option>
+                        <option value="done">Завершено</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Адрес хранения</label>
+                    <input type="text" id="editBufferAddress" placeholder="MAGDL-XXX или KZ-XXX">
+                </div>
+                
+                <div class="form-group">
+                    <label>Новое фото (оставьте пустым, чтобы не менять)</label>
+                    <input type="file" id="editPhoto" accept="image/*">
+                    <div class="photo-preview" id="editPhotoPreview"></div>
+                </div>
+                
+                <button type="submit" class="btn-submit">Сохранить изменения</button>
+            </form>
+        </div>
+    </div>
+    
+    <script>
+        let currentUserRole = 'outsource';
+        let currentUserId = null;
+        let currentTasks = [];
+        
+        async function loadUserInfo() {
+            try {
+                const response = await fetch('/api/user-info');
+                if (response.ok) {
+                    const data = await response.json();
+                    currentUserRole = data.role;
+                    currentUserId = data.id;
+                    document.getElementById('userInfo').textContent = 
+                        `${data.full_name} (${data.role})`;
+                    
+                    if (data.role !== 'outsource') {
+                        document.getElementById('createForm').style.display = 'none';
+                    }
+                    
+                    if (data.role === 'admin') {
+                        document.getElementById('adminPanel').style.display = 'block';
+                        loadUsers();
+                    }
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки информации о пользователе:', error);
+            }
+        }
+        
+        function previewPhoto(input) {
+            const preview = document.getElementById('photoPreview');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        
+        function previewEditPhoto(input) {
+            const preview = document.getElementById('editPhotoPreview');
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `<img src="${e.target.result}" alt="Preview">`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+        
+        document.getElementById('createTaskForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Создание...';
+            
+            try {
+                const response = await fetch('/api/tasks/create', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('✅ Задача успешно создана!');
+                    this.reset();
+                    document.getElementById('photoPreview').innerHTML = '';
+                    loadTasks();
+                } else {
+                    alert('❌ Ошибка: ' + result.error);
+                }
+            } catch (error) {
+                alert('❌ Ошибка соединения: ' + error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Создать задачу';
+            }
+        });
+        
+        document.getElementById('editTaskForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const taskId = document.getElementById('editTaskId').value;
+            const formData = new FormData(this);
+            formData.append('order_number', document.getElementById('editOrderNumber').value);
+            formData.append('order_type', document.getElementById('editOrderType').value);
+            formData.append('location_alley', document.getElementById('editAlley').value);
+            formData.append('location_department', document.getElementById('editDepartment').value);
+            formData.append('pallet_type', document.getElementById('editPalletType').value);
+            formData.append('status', document.getElementById('editStatus').value);
+            formData.append('buffer_address', document.getElementById('editBufferAddress').value);
+            
+            const submitBtn = this.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Сохранение...';
+            
+            try {
+                const response = await fetch(`/api/tasks/${taskId}/edit`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('✅ Задача обновлена!');
+                    closeEditModal();
+                    loadTasks();
+                } else {
+                    alert('❌ Ошибка: ' + result.error);
+                }
+            } catch (error) {
+                alert('❌ Ошибка: ' + error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Сохранить изменения';
+            }
+        });
+        
+        document.getElementById('createUserForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = Object.fromEntries(formData);
+            
+            try {
+                const response = await fetch('/api/users/create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert('✅ Пользователь создан!');
+                    this.reset();
+                    loadUsers();
+                } else {
+                    alert('❌ Ошибка: ' + result.error);
+                }
+            } catch (error) {
+                alert('❌ Ошибка: ' + error.message);
+            }
+        });
+        
+        async function loadTasks() {
+            try {
+                const r = await fetch('/api/tasks');
+                const tasks = await r.json();
+                currentTasks = tasks;
+                const tasksContainer = document.getElementById('tasks');
+                
+                if (tasks.length === 0) {
+                    tasksContainer.innerHTML = '<div class="no-tasks">📭 Задач пока нет</div>';
+                    return;
+                }
+                
+                tasksContainer.innerHTML = tasks.map(t => 
+                    `<div class="task status-${t.status}">
+                        <div class="task-header">
+                            <span class="task-order">📦 Заказ: ${t.order_number}</span>
+                            <span class="task-status status-${t.status}">${getStatusText(t.status)}</span>
+                        </div>
+                        <div class="task-body">
+                            <p><strong>📍 Место:</strong> ${t.location}</p>
+                            <p><strong>🚚 Тип заказа:</strong> ${getOrderTypeText(t.order_type)}</p>
+                            <p><strong>📦 Тип паллеты:</strong> ${getPalletTypeText(t.pallet_type)}</p>
+                            ${t.buffer_address ? `<p><strong>🏷️ Адрес хранения:</strong> ${t.buffer_address}</p>` : ''}
+                            ${t.executor ? `<p><strong>👤 Исполнитель:</strong> ${t.executor}</p>` : ''}
+                            ${t.photo_url ? `
+                                <div class="task-photo">
+                                    <strong>📷 Фото паллеты:</strong><br>
+                                    <a href="${t.photo_url}" target="_blank">
+                                        <img src="${t.photo_url}" alt="Photo" onclick="viewFullSize('${t.photo_url}')">
+                                    </a>
+                                </div>
+                            ` : ''}
+                        </div>
+                        <div class="task-actions">
+                            ${t.status === 'pending' && currentUserRole !== 'outsource' ? 
+                                `<button class="btn-action btn-assign" onclick="assign(${t.id})">Взять в работу</button>` : ''}
+                            ${t.status === 'assigned' && currentUserRole !== 'outsource' ? 
+                                `<button class="btn-action btn-complete" onclick="complete(${t.id})">Завершить</button>` : ''}
+                            ${currentUserRole === 'admin' ? 
+                                `<button class="btn-action btn-edit" onclick="openEditModal(${t.id})">✏️ Редактировать</button>
+                                 <button class="btn-action btn-delete" onclick="deleteTask(${t.id})">🗑️ Удалить</button>` : ''}
+                        </div>
+                    </div>`
+                ).join('');
+            } catch (error) {
+                console.error('Ошибка загрузки задач:', error);
+            }
+        }
+        
+        async function loadUsers() {
+            if (currentUserRole !== 'admin') return;
+            
+            try {
+                const r = await fetch('/api/users');
+                const users = await r.json();
+                
+                const usersContainer = document.getElementById('usersList');
+                
+                usersContainer.innerHTML = '<h4>Пользователи системы:</h4>' + users.map(u => 
+                    `<div class="user-item">
+                        <span>${u.full_name} (${u.username}) - ${u.role}</span>
+                        ${u.id !== currentUserId ? 
+                            `<button class="btn-action btn-delete" onclick="deleteUser(${u.id})">🗑️ Удалить</button>` : 
+                            '<span class="text-muted">(вы)</span>'}
+                    </div>`
+                ).join('');
+            } catch (error) {
+                console.error('Ошибка загрузки пользователей:', error);
+            }
+        }
+        
+        function getStatusText(status) {
+            const statuses = {
+                'pending': '⏳ Ожидает',
+                'assigned': '📌 В работе',
+                'done': '✅ Завершено'
+            };
+            return statuses[status] || status;
+        }
+        
+        function getOrderTypeText(orderType) {
+            if (orderType === 'delivery') {
+                return '<span class="pallet-badge" style="background: #E8F5E9; color: #2E7D32;">🚚 Доставка</span>';
+            } else if (orderType === 'pickup') {
+                return '<span class="pallet-badge" style="background: #FFF3E0; color: #EF6C00;">📦 Самовывоз</span>';
+            }
+            return '<span class="pallet-badge">Не указано</span>';
+        }
+        
+        function getPalletTypeText(palletType) {
+            if (palletType === 'single') {
+                return '<span class="pallet-badge pallet-single">Одинарная (1200×800)</span>';
+            } else if (palletType === 'double_large') {
+                return '<span class="pallet-badge pallet-double">Крупногабаритная (двойная)</span>';
+            }
+            return palletType || 'Не указано';
+        }
+        
+        function viewFullSize(photoUrl) {
+            window.open(photoUrl, '_blank');
+        }
+        
+        // Модальное окно редактирования
+        function openEditModal(taskId) {
+            const task = currentTasks.find(t => t.id === taskId);
+            if (!task) return;
+            
+            document.getElementById('editTaskId').value = task.id;
+            document.getElementById('editOrderNumber').value = task.order_number;
+            document.getElementById('editOrderType').value = task.order_type || 'delivery';
+            document.getElementById('editAlley').value = task.location.split(', ')[0].replace('Ряд ', '');
+            document.getElementById('editDepartment').value = task.location.split(', ')[1].replace('Отдел ', '');
+            document.getElementById('editPalletType').value = task.pallet_type || 'single';
+            document.getElementById('editStatus').value = task.status;
+            document.getElementById('editBufferAddress').value = task.buffer_address || '';
+            document.getElementById('editPhotoPreview').innerHTML = '';
+            
+            document.getElementById('editModal').classList.add('show');
+        }
+        
+        function closeEditModal() {
+            document.getElementById('editModal').classList.remove('show');
+            document.getElementById('editTaskForm').reset();
+        }
+        
+        // Закрытие по клику вне окна
+        document.getElementById('editModal').addEventListener('click', function(e) {
+            if (e.target === this) closeEditModal();
+        });
+        
+        document.getElementById('editPhoto').addEventListener('change', function(e) {
+            previewEditPhoto(this);
+        });
+        
+        async function assign(id) {
+            if (!confirm('Взять эту задачу в работу?')) return;
+            
+            try {
+                await fetch(`/api/tasks/${id}/assign`, {method: 'POST'});
+                alert('✅ Задача назначена!');
+                loadTasks();
+            } catch (error) {
+                alert('❌ Ошибка: ' + error.message);
+            }
+        }
+        
+        async function complete(id) {
+            const addr = prompt('Введите адрес хранения:\nПример: MAGDL-XXX (доставка) или KZ-XXX (самовывоз)');
+            if (!addr) return;
+            
+            if (!/^(MAGDL|KZ)-\d{3}$/i.test(addr)) {
+                if (!confirm('Формат адреса не стандартный. Всё равно продолжить?')) return;
+            }
+            
+            try {
+                await fetch(`/api/tasks/${id}/complete`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({buffer_address: addr})
+                });
+                alert('✅ Задача завершена!');
+                loadTasks();
+            } catch (error) {
+                alert('❌ Ошибка: ' + error.message);
+            }
+        }
+        
+        async function deleteTask(id) {
+            if (!confirm('⚠️ Вы уверены, что хотите удалить эту задачу? Это действие нельзя отменить!')) return;
+            
+            try {
+                await fetch(`/api/tasks/${id}/delete`, {method: 'POST'});
+                alert('✅ Задача удалена!');
+                loadTasks();
+            } catch (error) {
+                alert('❌ Ошибка: ' + error.message);
+            }
+        }
+        
+        async function deleteUser(id) {
+            if (!confirm('⚠️ Вы уверены, что хотите удалить этого пользователя?')) return;
+            
+            try {
+                await fetch(`/api/users/${id}/delete`, {method: 'POST'});
+                alert('✅ Пользователь удалён!');
+                loadUsers();
+            } catch (error) {
+                alert('❌ Ошибка: ' + error.message);
+            }
+        }
+        
+        function logout() { 
+            if (confirm('Выйти из системы?')) {
+                fetch('/logout').then(() => location.reload()); 
+            }
+        }
+        
+        loadUserInfo();
+        loadTasks();
+    </script>
+</body>
+</html>
